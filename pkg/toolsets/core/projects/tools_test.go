@@ -52,7 +52,7 @@ func startProjectsMCPServer(t *testing.T, tools *Tools) *mcp.ClientSession {
 }
 
 func TestAddTools(t *testing.T) {
-	c, err := client.NewClient(true, "https://localhost:8080")
+	c, err := client.NewClient(true, "https://localhost:8080", "")
 	require.NoError(t, err)
 	session := startProjectsMCPServer(t, NewTools(c, false))
 
@@ -72,7 +72,7 @@ func TestAddTools(t *testing.T) {
 }
 
 func TestAddToolsReadOnly(t *testing.T) {
-	c, err := client.NewClient(true, "https://localhost:8080")
+	c, err := client.NewClient(true, "https://localhost:8080", "")
 	require.NoError(t, err)
 	session := startProjectsMCPServer(t, NewTools(c, true))
 
@@ -88,7 +88,7 @@ func TestAddToolsReadOnly(t *testing.T) {
 }
 
 func TestAddToolsRequiresHumanValidation(t *testing.T) {
-	c, err := client.NewClient(true, "https://localhost:8080")
+	c, err := client.NewClient(true, "https://localhost:8080", "")
 	require.NoError(t, err)
 	session := startProjectsMCPServer(t, NewTools(c, false))
 

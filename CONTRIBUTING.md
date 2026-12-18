@@ -41,7 +41,11 @@ go build -o mcp-server .
 
 When running the MCP server locally (outside of a Kubernetes cluster), set the `RANCHER_URL` environment variable to point to your Rancher instance. This skips the in-cluster auto-detection and lets the server connect directly to your Rancher API:
 
-If `RANCHER_URL` is not set and the server is not running inside a cluster, startup will fail because it cannot auto-discover the Rancher URL.
+If `RANCHER_URL` is not set and the server is not running inside a cluster, startup will fail because it cannot auto-discover the Rancher URL. Outside a cluster also pass `--insecure`, and set `RANCHER_TOKEN` if your MCP client does not send an `R_token` header:
+
+```bash
+RANCHER_URL=https://rancher.example.com RANCHER_TOKEN=token-xxx ./mcp-server serve --insecure
+```
 
 ### Project Structure
 

@@ -12,7 +12,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -91,15 +90,19 @@ type ListParams struct {
 }
 
 // NewClient creates and returns a new instance of the Client struct.
-func NewClient(insecure bool, authzServerURL string) (*Client, error) {
+//
+// The Rancher URL is taken from authzServerURL when it is set, otherwise from
+// configuredURL (--rancher-url or RANCHER_URL), otherwise from the
+// internal-server-url Setting read with the in-cluster config.
+func NewClient(insecure bool, authzServerURL string, configuredURL string) (*Client, error) {
 	rancherURL, err := rancherURLFromAuthServerURL(authzServerURL)
 	if err != nil {
 		return nil, fmt.Errorf("parsing authz-server-url: %w", err)
 	}
 
 	if rancherURL == "" {
-		if envURL := os.Getenv("RANCHER_URL"); envURL != "" {
-			rancherURL = envURL
+		if configuredURL != "" {
+			rancherURL = strings.TrimSuffix(configuredURL, "/")
 		} else {
 			rancherURL, err = fetchRancherURL()
 			if err != nil {

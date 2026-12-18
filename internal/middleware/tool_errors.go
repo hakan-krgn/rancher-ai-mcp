@@ -15,6 +15,8 @@ const (
 	StdioCredentialsHint = "Replace the configured Rancher token (--rancher-token or RANCHER_TOKEN) and restart the MCP server."
 	// HTTPCredentialsHint is for HTTP mode, where each request brings its own credentials.
 	HTTPCredentialsHint = "Sign in again, or send a valid token in the R_token header."
+	// HTTPFallbackCredentialsHint is for HTTP mode when requests without an R_token header use the configured token.
+	HTTPFallbackCredentialsHint = "Send a valid token in the R_token header, or replace the configured Rancher token (--rancher-token or RANCHER_TOKEN) and restart the MCP server."
 )
 
 // unauthorizedMessage is the start of the message returned in place of an unauthorized tool error.

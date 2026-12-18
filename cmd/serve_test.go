@@ -64,6 +64,46 @@ func TestTokenMiddleware(t *testing.T) {
 	assert.Equal(t, "token-xxx", result.Content[0].(*mcp.TextContent).Text)
 }
 
+func TestRancherConfig(t *testing.T) {
+	tests := map[string]struct {
+		flagToken     string
+		flagURL       string
+		envToken      string
+		envURL        string
+		expectedToken string
+		expectedURL   string
+	}{
+		"uses flags": {
+			flagToken:     "flag-token",
+			flagURL:       "https://flag.example.com",
+			envToken:      "env-token",
+			envURL:        "https://env.example.com",
+			expectedToken: "flag-token",
+			expectedURL:   "https://flag.example.com",
+		},
+		"falls back to env vars": {
+			envToken:      "env-token",
+			envURL:        "https://env.example.com",
+			expectedToken: "env-token",
+			expectedURL:   "https://env.example.com",
+		},
+		"allows neither": {},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			rancherToken, rancherURL = test.flagToken, test.flagURL
+			t.Cleanup(func() { rancherToken, rancherURL = "", "" })
+			t.Setenv("RANCHER_TOKEN", test.envToken)
+			t.Setenv("RANCHER_URL", test.envURL)
+
+			token, url := rancherConfig()
+			assert.Equal(t, test.expectedToken, token)
+			assert.Equal(t, test.expectedURL, url)
+		})
+	}
+}
+
 func TestStdioConfig(t *testing.T) {
 	tests := map[string]struct {
 		flagToken     string

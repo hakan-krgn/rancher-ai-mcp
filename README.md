@@ -72,9 +72,18 @@ make generate
 --port <int>              Port to listen on (default: 9092)
 --insecure                Skip TLS verification (default: false)
 --stdio                   Serve MCP over stdin/stdout instead of HTTP (default: false)
---rancher-token <string>  Rancher token used for all tool calls in stdio mode (default: $RANCHER_TOKEN)
---rancher-url <string>    Rancher server URL used in stdio mode (default: $RANCHER_URL)
+--rancher-token <string>  Rancher token used for all tool calls in stdio mode, and in HTTP mode for
+                          requests without an R_token header (default: $RANCHER_TOKEN)
+--rancher-url <string>    Rancher server URL (default: $RANCHER_URL)
 ```
+
+### HTTP Mode
+
+Each request brings its own Rancher token in the `R_token` header, or as an OAuth bearer token when `--authz-server-url` is set.
+
+Without `--authz-server-url`, `--rancher-token`/`RANCHER_TOKEN` sets a token for requests that have no `R_token` header. Anyone who can reach the server can then use Rancher with that token, so only expose it where that is acceptable. With `--authz-server-url` the configured token is ignored and every request must bring a valid OAuth token.
+
+The Rancher URL is taken from `--authz-server-url` when it is set, otherwise from `--rancher-url`/`RANCHER_URL`, otherwise from Rancher's `internal-server-url` setting through the in-cluster config. Outside a cluster, use `--insecure`: without it the server reads Rancher's CA bundle and its own TLS certificate through the in-cluster config.
 
 ### stdio Mode
 

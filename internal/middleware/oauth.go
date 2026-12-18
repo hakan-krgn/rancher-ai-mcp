@@ -67,6 +67,11 @@ type OAuthConfig struct {
 	// https://modelcontextprotocol.io/specification/draft/basic/authorization#scope-selection-strategy
 	SupportedScopes []string
 
+	// FallbackToken is used for requests without an R_token header when OAuth
+	// is disabled (AuthorizationServerURL is empty). It is never used when
+	// OAuth is enabled: every request must then bring its own valid token.
+	FallbackToken string
+
 	// InsecureTLS configures the keyfunc to not validate the TLS connection.
 	// This should ONLY be used for testing purposes.
 	InsecureTLS bool
@@ -100,9 +105,14 @@ func (c *OAuthConfig) LoadJWKS(ctx context.Context) error {
 // OAuthMiddleware is a middleware that performs OAuth 2.1 authorization.
 func (c *OAuthConfig) OAuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// If OAuth is disabled then pass through the token if it's provided.
+		// If OAuth is disabled then pass through the token if it's provided,
+		// or the configured fallback token if it's not.
 		if c.AuthorizationServerURL == "" {
-			next.ServeHTTP(w, r.Clone(WithToken(r.Context(), r.Header.Get(tokenHeader))))
+			token := r.Header.Get(tokenHeader)
+			if token == "" {
+				token = c.FallbackToken
+			}
+			next.ServeHTTP(w, r.Clone(WithToken(r.Context(), token)))
 			return
 		}
 

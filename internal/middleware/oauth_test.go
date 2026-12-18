@@ -73,6 +73,57 @@ func TestMiddlewareWithNoTokenAndNoOAuth(t *testing.T) {
 	}
 }
 
+func TestMiddlewareUsesFallbackTokenWithoutHeaderWhenOAuthDisabled(t *testing.T) {
+	config := &OAuthConfig{FallbackToken: "fallback-token"}
+	handler := config.OAuthMiddleware(testHandler())
+	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+
+	rr := httptest.NewRecorder()
+	handler.ServeHTTP(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Errorf("Expected status 200, got %d", rr.Code)
+	}
+
+	expectedBody := "success with token fallback-token"
+	if rr.Body.String() != expectedBody {
+		t.Errorf("Expected body %q, got %q", expectedBody, rr.Body)
+	}
+}
+
+func TestMiddlewarePrefersTokenHeaderOverFallbackToken(t *testing.T) {
+	config := &OAuthConfig{FallbackToken: "fallback-token"}
+	handler := config.OAuthMiddleware(testHandler())
+	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+	req.Header.Set("R_token", "test-token")
+
+	rr := httptest.NewRecorder()
+	handler.ServeHTTP(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Errorf("Expected status 200, got %d", rr.Code)
+	}
+
+	expectedBody := "success with token test-token"
+	if rr.Body.String() != expectedBody {
+		t.Errorf("Expected body %q, got %q", expectedBody, rr.Body)
+	}
+}
+
+func TestMiddlewareIgnoresFallbackTokenWhenOAuthConfigured(t *testing.T) {
+	config := setupTestConfig(t, privateKey)
+	config.FallbackToken = "fallback-token"
+	handler := config.OAuthMiddleware(testHandler())
+	req := httptest.NewRequest(http.MethodGet, "/test", nil)
+
+	rr := httptest.NewRecorder()
+	handler.ServeHTTP(rr, req)
+
+	if rr.Code != http.StatusUnauthorized {
+		t.Errorf("Expected status 401, got %d", rr.Code)
+	}
+}
+
 func TestMiddlewareWithLegacyTokenOAuthConfigured(t *testing.T) {
 	// No way to verify the token.
 	config := setupTestConfig(t, privateKey)

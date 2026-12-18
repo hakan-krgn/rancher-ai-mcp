@@ -60,8 +60,8 @@ func init() {
 	serveCmd.Flags().StringVar(&resourceURL, "resource-url", "", "Resource URL for this server - this should be the address to access the MCP server")
 
 	serveCmd.Flags().BoolVar(&stdio, "stdio", false, "Serve MCP over stdin/stdout instead of HTTP (--port, --authz-server-url, --jwks-url and --resource-url are ignored)")
-	serveCmd.Flags().StringVar(&rancherToken, "rancher-token", "", "Rancher token used for all tool calls in stdio mode (defaults to the RANCHER_TOKEN env var)")
-	serveCmd.Flags().StringVar(&rancherURL, "rancher-url", "", "Rancher server URL used in stdio mode (defaults to the RANCHER_URL env var)")
+	serveCmd.Flags().StringVar(&rancherToken, "rancher-token", "", "Rancher token used for all tool calls in stdio mode, and in HTTP mode for requests without an R_token header unless --authz-server-url is set (defaults to the RANCHER_TOKEN env var)")
+	serveCmd.Flags().StringVar(&rancherURL, "rancher-url", "", "Rancher server URL; in HTTP mode it is ignored when --authz-server-url is set (defaults to the RANCHER_URL env var)")
 }
 
 func runServe(cmd *cobra.Command, args []string) error {
@@ -70,17 +70,18 @@ func runServe(cmd *cobra.Command, args []string) error {
 	var (
 		c     *client.Client
 		token string
+		url   string
 		err   error
 	)
 	if stdio {
-		var url string
 		token, url, err = stdioConfig()
 		if err != nil {
 			return err
 		}
 		c, err = client.NewClientWithURL(insecure, url)
 	} else {
-		c, err = client.NewClient(insecure, authzServerURL)
+		token, url = rancherConfig()
+		c, err = client.NewClient(insecure, authzServerURL, url)
 	}
 	if err != nil {
 		return fmt.Errorf("failed to create client: %w", err)
@@ -95,16 +96,31 @@ func runServe(cmd *cobra.Command, args []string) error {
 		return runStdio(cmd.Context(), mcpServer, token)
 	}
 
-	mcpServer.AddReceivingMiddleware(middleware.ToolErrors(middleware.HTTPCredentialsHint))
-
-	handler := mcp.NewStreamableHTTPHandler(func(request *http.Request) *mcp.Server {
-		return mcpServer
-	}, &mcp.StreamableHTTPOptions{})
-
 	oauthConfig := middleware.NewOAuthConfig(authzServerURL, jwksURL, resourceURL, []string{"offline_access", "rancher:mcp"})
 	if insecure {
 		oauthConfig.InsecureTLS = true
 	}
+
+	if url != "" && authzServerURL != "" {
+		zap.L().Warn("ignoring the configured Rancher URL: it is taken from --authz-server-url", zap.String("rancherURL", c.RancherURL()))
+	}
+
+	credentialsHint := middleware.HTTPCredentialsHint
+	if token != "" {
+		if authzServerURL != "" {
+			zap.L().Warn("ignoring the configured Rancher token: with --authz-server-url every request must bring its own OAuth token")
+		} else {
+			oauthConfig.FallbackToken = token
+			credentialsHint = middleware.HTTPFallbackCredentialsHint
+			zap.L().Info("using the configured Rancher token for requests without an R_token header")
+		}
+	}
+
+	mcpServer.AddReceivingMiddleware(middleware.ToolErrors(credentialsHint))
+
+	handler := mcp.NewStreamableHTTPHandler(func(request *http.Request) *mcp.Server {
+		return mcpServer
+	}, &mcp.StreamableHTTPOptions{})
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/.well-known/oauth-protected-resource", oauthConfig.HandleProtectedResourceMetadata)
@@ -121,9 +137,10 @@ func runServe(cmd *cobra.Command, args []string) error {
 	return startTLSServer(mux)
 }
 
-// stdioConfig returns the Rancher token and URL to use in stdio mode, falling
-// back to the RANCHER_TOKEN and RANCHER_URL env vars when the flags are not set.
-func stdioConfig() (string, string, error) {
+// rancherConfig returns the configured Rancher token and URL, falling back to
+// the RANCHER_TOKEN and RANCHER_URL env vars when the flags are not set.
+// Either may be empty.
+func rancherConfig() (string, string) {
 	token := rancherToken
 	if token == "" {
 		token = os.Getenv("RANCHER_TOKEN")
@@ -132,6 +149,14 @@ func stdioConfig() (string, string, error) {
 	if url == "" {
 		url = os.Getenv("RANCHER_URL")
 	}
+
+	return token, url
+}
+
+// stdioConfig returns the Rancher token and URL to use in stdio mode, where
+// both are required.
+func stdioConfig() (string, string, error) {
+	token, url := rancherConfig()
 	if token == "" || url == "" {
 		return "", "", fmt.Errorf("--rancher-token and --rancher-url (or RANCHER_TOKEN and RANCHER_URL) are required when --stdio is set")
 	}

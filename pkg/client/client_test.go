@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"sync"
 	"testing"
 
@@ -444,29 +443,31 @@ func TestCreateRestConfig(t *testing.T) {
 func TestNewClient_RancherURL(t *testing.T) {
 	tests := map[string]struct {
 		authzServerURL string
-		envVar         string
+		configuredURL  string
 		expectedURL    string
 	}{
 		"uses authzServerURL when provided": {
 			authzServerURL: "https://rancher.example.com/v3-public/auth",
 			expectedURL:    "https://rancher.example.com",
 		},
-		"falls back to RANCHER_URL env var": {
-			authzServerURL: "",
-			envVar:         "https://my-rancher.internal",
-			expectedURL:    "https://my-rancher.internal",
+		"prefers authzServerURL over the configured URL": {
+			authzServerURL: "https://rancher.example.com/v3-public/auth",
+			configuredURL:  "https://my-rancher.internal",
+			expectedURL:    "https://rancher.example.com",
+		},
+		"falls back to the configured URL": {
+			configuredURL: "https://my-rancher.internal",
+			expectedURL:   "https://my-rancher.internal",
+		},
+		"trims a trailing slash from the configured URL": {
+			configuredURL: "https://my-rancher.internal/",
+			expectedURL:   "https://my-rancher.internal",
 		},
 	}
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			if test.envVar != "" {
-				t.Setenv("RANCHER_URL", test.envVar)
-			} else {
-				require.NoError(t, os.Unsetenv("RANCHER_URL"))
-			}
-
-			c, err := NewClient(true, test.authzServerURL)
+			c, err := NewClient(true, test.authzServerURL, test.configuredURL)
 			require.NoError(t, err)
 			assert.Equal(t, test.expectedURL, c.RancherURL())
 		})

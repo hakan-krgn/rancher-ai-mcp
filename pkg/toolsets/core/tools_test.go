@@ -16,7 +16,7 @@ import (
 )
 
 func TestAddTools(t *testing.T) {
-	c, _ := client.NewClient(true, "")
+	c, _ := client.NewClient(true, "", "")
 	tools := NewTools(c, false)
 
 	// Create a test MCP server
@@ -46,7 +46,7 @@ func TestAddTools(t *testing.T) {
 }
 
 func TestAddToolsReadOnly(t *testing.T) {
-	c, _ := client.NewClient(true, "")
+	c, _ := client.NewClient(true, "", "")
 	tools := NewTools(c, true)
 
 	mcpServer := mcp.NewServer(&mcp.Implementation{

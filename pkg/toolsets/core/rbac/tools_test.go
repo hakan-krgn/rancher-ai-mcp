@@ -92,7 +92,7 @@ func startMCPServer(t *testing.T, tools *Tools) *mcp.ClientSession {
 }
 
 func TestAddTools(t *testing.T) {
-	c, err := client.NewClient(true, fakeURL)
+	c, err := client.NewClient(true, fakeURL, "")
 	require.NoError(t, err)
 
 	cs := startMCPServer(t, NewTools(c, false))
@@ -107,7 +107,7 @@ func TestAddTools(t *testing.T) {
 }
 
 func TestAddToolsReadOnly(t *testing.T) {
-	c, err := client.NewClient(true, fakeURL)
+	c, err := client.NewClient(true, fakeURL, "")
 	require.NoError(t, err)
 
 	cs := startMCPServer(t, NewTools(c, true))
@@ -124,7 +124,7 @@ func TestAddToolsReadOnly(t *testing.T) {
 // TestUserParamDescriptions checks that every tool with a user parameter documents that it accepts a
 // username or user ID, since MCP clients use the schema description to construct arguments.
 func TestUserParamDescriptions(t *testing.T) {
-	c, err := client.NewClient(true, fakeURL)
+	c, err := client.NewClient(true, fakeURL, "")
 	require.NoError(t, err)
 
 	cs := startMCPServer(t, NewTools(c, false))
@@ -162,7 +162,7 @@ func TestUserParamDescriptions(t *testing.T) {
 // TestUserToolAnnotations checks that the user and authentication tools tell clients they only read, so clients
 // can run them without asking for confirmation.
 func TestUserToolAnnotations(t *testing.T) {
-	c, err := client.NewClient(true, fakeURL)
+	c, err := client.NewClient(true, fakeURL, "")
 	require.NoError(t, err)
 
 	cs := startMCPServer(t, NewTools(c, true))

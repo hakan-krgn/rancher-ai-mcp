@@ -16,7 +16,7 @@ import (
 )
 
 func TestAllToolSets(t *testing.T) {
-	c, err := client.NewClient(true, "https://fake-url")
+	c, err := client.NewClient(true, "https://fake-url", "")
 	require.NoError(t, err)
 	toolsets := allToolSets(c, false)
 
@@ -25,7 +25,7 @@ func TestAllToolSets(t *testing.T) {
 }
 
 func TestToolSchemasValidity(t *testing.T) {
-	c, err := client.NewClient(true, "https://fake-url")
+	c, err := client.NewClient(true, "https://fake-url", "")
 	require.NoError(t, err)
 
 	mcpServer := mcp.NewServer(&mcp.Implementation{

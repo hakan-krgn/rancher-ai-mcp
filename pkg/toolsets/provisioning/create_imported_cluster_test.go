@@ -140,7 +140,7 @@ func TestCreateImportedCluster(t *testing.T) {
 				defer svr.Close()
 			}
 
-			c, err := client.NewClient(true, svr.URL)
+			c, err := client.NewClient(true, svr.URL, "")
 			if err != nil {
 				t.Fatalf("failed to create client: %v", err)
 			}

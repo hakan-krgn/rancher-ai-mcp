@@ -65,5 +65,6 @@
 // scopes in the token are space-separated as per OAuth 2.0 specification.
 //
 // If a request is made with R_token then it is passed through without
-// validation to support the previous authentication mechanism.
+// validation to support the previous authentication mechanism. When OAuth is
+// disabled, a request without R_token uses OAuthConfig.FallbackToken, if set.
 package middleware
